@@ -1,5 +1,5 @@
 {
-	email subhanafzal125@gmail.com
+	email "{$ACME_EMAIL}"
 }
 
 subhan.work {

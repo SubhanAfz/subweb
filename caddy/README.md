@@ -7,8 +7,10 @@ are needed. DNS validation works through the existing Cloudflare/FRP routing.
 ## Configure and run
 
 Copy `caddy/cloudflare.env.example` to `caddy/cloudflare.env`, then set a
-Cloudflare API token with Zone DNS Edit and Zone Read for the domain. The real
-file is ignored by Git; never commit it. Existing Certbot credentials can be reused
+Cloudflare API token with Zone DNS Edit and Zone Read for the domain. Set
+`ACME_EMAIL` in the same file to your certificate authority contact address.
+For an existing deployment, add your current contact address before updating.
+The real file is ignored by Git. Existing Certbot credentials can be reused
 if they have those permissions. The DNS plugin is built from the pinned Dockerfile.
 
 Run `docker compose -f docker-compose.prod.yml config --quiet`, then
