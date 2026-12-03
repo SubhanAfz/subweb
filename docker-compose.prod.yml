@@ -10,6 +10,8 @@ services:
     restart: "always"
     env_file:
       - .env
+    environment:
+      - SESSION_COOKIE_SECURE=true
   caddy:
     build: ./caddy
     image: local/caddy-cloudflare:2.11.7

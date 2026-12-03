@@ -1,8 +1,12 @@
 """Tests for the application factory."""
 
+import hashlib
+
+from flask.sessions import SecureCookieSessionInterface
+from itsdangerous import BadSignature
 import pytest
 
-from init import create_app, db, _env_flag
+from init import SHA256SessionInterface, create_app, db, _env_flag
 
 
 def test_create_app_uses_provided_config(test_projects_file, tmp_path):
@@ -71,3 +75,39 @@ def test_env_flag_returns_false_for_other_values(monkeypatch):
 
     monkeypatch.delenv("TEST_FLAG", raising=False)
     assert _env_flag("TEST_FLAG") is False
+
+
+def test_session_interface_uses_sha256_and_hardened_cookies(monkeypatch, tmp_path):
+    """Sessions should be signed with SHA-256 and use hardened cookie flags."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SECRET_KEY", "session-secret")
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "true")
+
+    app = create_app()
+
+    assert isinstance(app.session_interface, SHA256SessionInterface)
+    serializer = app.session_interface.get_signing_serializer(app)
+    assert serializer.signer_kwargs["digest_method"] is hashlib.sha256
+    assert app.config["SESSION_COOKIE_HTTPONLY"] is True
+    assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
+    assert app.config["SESSION_COOKIE_SECURE"] is True
+
+    signed = serializer.dumps({"username": "alice"})
+    assert serializer.loads(signed) == {"username": "alice"}
+
+    sha1_serializer = SecureCookieSessionInterface().get_signing_serializer(app)
+    with pytest.raises(BadSignature):
+        sha1_serializer.loads(signed)
+    with pytest.raises(BadSignature):
+        serializer.loads(sha1_serializer.dumps({"username": "alice"}))
+
+
+def test_session_cookie_secure_defaults_false(monkeypatch, tmp_path):
+    """SESSION_COOKIE_SECURE should default to False when unset."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SECRET_KEY", "session-secret")
+    monkeypatch.delenv("SESSION_COOKIE_SECURE", raising=False)
+
+    app = create_app()
+
+    assert app.config["SESSION_COOKIE_SECURE"] is False

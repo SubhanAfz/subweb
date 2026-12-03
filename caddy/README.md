@@ -23,7 +23,8 @@ Caddy's `/data` named volume contains its ACME account and certificates; preserv
 across deployments (`docker compose down -v` would delete it). `/config` is also
 persistent. View issuance/renewal messages with `docker compose -f docker-compose.prod.yml logs caddy`.
 The `subweb-nginx-1` network alias preserves the existing FRP destination. Caddy
-handles HTTP-to-HTTPS redirects; keep Cloudflare's origin mode at Full (strict).
+handles HTTP-to-HTTPS redirects; keep Cloudflare's origin mode at Full (strict)
+and set Cloudflare's Minimum TLS Version to TLS 1.3 to prevent edge downgrades.
 The old nginx configuration is retained only for rollback.
 
 ## Deployment and rollback
