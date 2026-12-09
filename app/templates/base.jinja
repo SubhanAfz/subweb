@@ -3,12 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{title}}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css')}}">
-    {% block head %}{% endblock %} 
+    <meta name="description" content="{{ meta_description | default('Subhan\'s personal website featuring open-source projects, blog, and contact links.') }}">
+    <meta name="theme-color" content="#121212">
+    <title>{{ title }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ static_url('images/favicon.svg') }}">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <style nonce="{{ csp_nonce }}">{{ inline_css('css/main.css') }}</style>
+    {% block head %}{% endblock %}
 </head>
 <body>
-    {% block content %}{% endblock %}
-    <script defer data-domain="subhan.work" src="https://analytics.subhan.work/js/script.js"></script>
-</body> 
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    <script defer nonce="{{ csp_nonce }}" data-domain="subhan.work" src="https://analytics.subhan.work/js/script.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
 </html>

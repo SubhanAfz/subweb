@@ -1,13 +1,15 @@
 {% extends "base.jinja" %}
 
-
 {% block content %}
+    <h1>{% block title %}{% endblock %}</h1>
 
-    <h2>{% block title %}{% endblock %} </h2>
+    <nav aria-label="Authentication navigation">
+        <a href="{{ url_for('main.index') }}" class="links">Back to homepage</a> |
+        <a href="{% block URL %}{% endblock %}" class="links">{% block registerOrLogin %}{% endblock %}</a>
+    </nav>
 
-    <a href="{{url_for('main.index')}}" class="links">Back to homepage</a> | <a href="{% block URL %}{% endblock %}" class="links">{% block registerOrLogin %}{% endblock %}</a>
-
-    <p id="error">{{error}}</p>
-    {% block form %}{% endblock %} 
-
-{% endblock %}  
+    {% if error %}
+        <p id="error" role="alert">{{ error }}</p>
+    {% endif %}
+    {% block form %}{% endblock %}
+{% endblock %}

@@ -310,3 +310,18 @@ def test_disabled_auth_redirects_logout(test_app, client):
 
     assert response.status_code == 302
     assert response.headers["Location"] == "/"
+
+
+def test_favicon_and_robots_routes(client):
+    """Favicon and robots.txt endpoints should respond with 200 and proper types."""
+    favicon_resp = client.get("/favicon.ico")
+    assert favicon_resp.status_code == 200
+    assert favicon_resp.mimetype == "image/x-icon"
+    assert "immutable" in favicon_resp.headers["Cache-Control"]
+    favicon_resp.close()
+
+    robots_resp = client.get("/robots.txt")
+    assert robots_resp.status_code == 200
+    assert robots_resp.mimetype == "text/plain"
+    assert b"User-agent: *" in robots_resp.data
+    assert b"Disallow: /api/" in robots_resp.data

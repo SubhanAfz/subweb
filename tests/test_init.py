@@ -1,5 +1,6 @@
 """Tests for the application factory."""
 
+import gzip
 import hashlib
 
 from flask.sessions import SecureCookieSessionInterface
@@ -111,3 +112,41 @@ def test_session_cookie_secure_defaults_false(monkeypatch, tmp_path):
     app = create_app()
 
     assert app.config["SESSION_COOKIE_SECURE"] is False
+
+
+def test_security_headers_and_gzip_compression(test_app, client):
+    """Responses should include hardened security headers and gzip compression."""
+    response = client.get("/", headers={"Accept-Encoding": "gzip"})
+
+    assert response.status_code == 200
+    assert response.headers["Content-Encoding"] == "gzip"
+    assert "Accept-Encoding" in response.headers["Vary"]
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert response.headers["Cross-Origin-Opener-Policy"] == "same-origin"
+    assert "Content-Security-Policy" in response.headers
+    assert "Strict-Transport-Security" not in response.headers
+
+    decoded = gzip.decompress(response.data).decode("utf-8")
+    assert "<main>" in decoded
+    assert '<meta name="description"' in decoded
+
+    test_app.config["SESSION_COOKIE_SECURE"] = True
+    secure_resp = client.get("/")
+    assert (
+        secure_resp.headers["Strict-Transport-Security"]
+        == "max-age=31536000; includeSubDomains"
+    )
+
+
+def test_static_assets_use_immutable_cache_control(client):
+    """Static assets should be served with long-lived immutable caching."""
+    response = client.get("/static/images/favicon.svg")
+
+    assert response.status_code == 200
+    assert (
+        response.headers["Cache-Control"]
+        == "public, max-age=31536000, immutable"
+    )
+    response.close()

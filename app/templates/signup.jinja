@@ -1,4 +1,5 @@
 {% extends "loginBase.jinja" %}
+
 {% block title %}Signup{% endblock %}
 
 {% block URL %}/login{% endblock %}
@@ -6,13 +7,19 @@
 {% block registerOrLogin %}Login{% endblock %}
 
 {% block form %}
-
-    <form action="/signup" method="post">
-    <ul>
-        <li><input type="text" name="username" placeholder="username"></li>
-        <li><input type="password" name="password" placeholder="password"></li>
-        <li><input type="submit" value="register"></li>
-    </ul>
+    <form action="/signup" method="post" class="auth-form">
+        <ul>
+            <li>
+                <label for="username">Username</label>
+                <input id="username" type="text" name="username" placeholder="username" autocomplete="username" required>
+            </li>
+            <li>
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" placeholder="password" autocomplete="new-password" required>
+            </li>
+            <li>
+                <input type="submit" value="register">
+            </li>
+        </ul>
     </form>
-
 {% endblock %}

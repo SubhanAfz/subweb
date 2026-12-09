@@ -7,13 +7,19 @@
 {% block registerOrLogin %}Register{% endblock %}
 
 {% block form %}
-
-    <form action="/login" method="post">
+    <form action="/login" method="post" class="auth-form">
         <ul>
-            <li><input type="text" name="username" placeholder="username" class=""></li>
-            <li><input type="password" name="password" placeholder="password"></li>
-            <li><input type="submit" value="login"></li>
+            <li>
+                <label for="username">Username</label>
+                <input id="username" type="text" name="username" placeholder="username" autocomplete="username" required>
+            </li>
+            <li>
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" placeholder="password" autocomplete="current-password" required>
+            </li>
+            <li>
+                <input type="submit" value="login">
+            </li>
         </ul>
     </form>
-
-{% endblock %} 
+{% endblock %}

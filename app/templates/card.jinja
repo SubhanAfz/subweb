@@ -1,6 +1,6 @@
-<a href="{{project_link}}">
-    <div class= "project-card">
-        <h3>{{project_title}}</h2>
-        <p>{{project_description}}</p>
+<a href="{{ project_link }}" class="project-card-link"{% if project_link.startswith('http') %} rel="noopener noreferrer"{% endif %}>
+    <div class="project-card">
+        <h3>{{ project_title }}</h3>
+        <p>{{ project_description }}</p>
     </div>
 </a>

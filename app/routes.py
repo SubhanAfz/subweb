@@ -4,6 +4,7 @@ import requests
 
 from flask import (
     Blueprint,
+    Response,
     render_template,
     request,
     session,
@@ -65,7 +66,11 @@ def index():
 
     return render_template(
         "index.jinja",
-        title="main page",
+        title="Subhan | Projects & Portfolio",
+        meta_description=(
+            "Subhan's personal website showcasing open-source projects, blog, "
+            "and contact links."
+        ),
         projects=projects,
         public_project_count=public_project_count,
         loggedIn=logged_in,  # If template expects 'loggedIn', you might need to keep it.
@@ -75,6 +80,23 @@ def index():
         amount_able_to_view=amount_able_to_view,
         disable_log_in=disable_log_in,
     )
+
+
+@main_bp.route("/favicon.ico")
+def favicon():
+    """Serve the site favicon to avoid browser 404 requests."""
+    return send_from_directory(
+        current_app.static_folder,
+        "favicon.ico",
+        mimetype="image/x-icon",
+    )
+
+
+@main_bp.route("/robots.txt")
+def robots_txt():
+    """Serve crawler directives for search engines."""
+    content = "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /download/\n"
+    return Response(content, mimetype="text/plain")
 
 
 @main_bp.route("/login", methods=["POST", "GET"])
@@ -93,9 +115,17 @@ def login():
             session["sessionID"], session["username"] = user.id, username
             return redirect(url_for("main.index"))
         return render_template(
-            "login.jinja", title="login", error="Invalid username or password!"
+            "login.jinja",
+            title="Login | Subhan",
+            meta_description="Sign in to access private projects on subhan.work.",
+            error="Invalid username or password!",
         )
-    return render_template("login.jinja", title="login", error="")
+    return render_template(
+        "login.jinja",
+        title="Login | Subhan",
+        meta_description="Sign in to access private projects on subhan.work.",
+        error="",
+    )
 
 
 @main_bp.route("/signup", methods=["POST", "GET"])
@@ -112,7 +142,10 @@ def signup():
         password = request.form["password"]
         if User.query.filter_by(username=username).first():
             return render_template(
-                "signup.jinja", title="signup", error="Username already exists!"
+                "signup.jinja",
+                title="Signup | Subhan",
+                meta_description="Create an account on subhan.work.",
+                error="Username already exists!",
             )
         new_user = User(username=username)
         new_user.set_password(password)
@@ -122,7 +155,11 @@ def signup():
         session["sessionID"], session["username"] = new_user.id, username
         return redirect(url_for("main.index"))
 
-    return render_template("signup.jinja", title="signup")
+    return render_template(
+        "signup.jinja",
+        title="Signup | Subhan",
+        meta_description="Create an account on subhan.work.",
+    )
 
 
 @main_bp.route("/logout")
