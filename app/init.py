@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 
+import brotli
 from flask import Flask, g, request, url_for
 from flask.sessions import SecureCookieSessionInterface
 from flask_sqlalchemy import SQLAlchemy
@@ -27,8 +28,13 @@ _COMPRESSIBLE_MIMETYPES = frozenset(
         "image/svg+xml",
     }
 )
-_MIN_GZIP_BYTES = 256
+_MIN_COMPRESS_BYTES = 256
 _STATIC_CACHE_MAX_AGE = 31536000
+_ZERO_Q_RE = re.compile(r";\s*q\s*=\s*0+(?:\.0+)?\s*(?:;|$)")
+_HTML_INDENT_RE = re.compile(r"\n[ \t]*")
+_HTML_INTERTAG_NL_RE = re.compile(r">\n+<")
+_HEX_SHORT_RE = re.compile(r"#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3\b")
+_LEADING_ZERO_RE = re.compile(r"(?<![0-9.])0(\.\d+)")
 
 
 class SHA256SessionInterface(SecureCookieSessionInterface):
@@ -51,6 +57,8 @@ def _minify_css(css_text: str) -> str:
     cleaned = re.sub(r"/\*.*?\*/", "", css_text, flags=re.DOTALL)
     cleaned = re.sub(r"\s+", " ", cleaned)
     cleaned = re.sub(r"\s*([{}:;,])\s*", r"\1", cleaned)
+    cleaned = _HEX_SHORT_RE.sub(r"#\1\2\3", cleaned)
+    cleaned = _LEADING_ZERO_RE.sub(r"\1", cleaned)
     cleaned = cleaned.replace(";}", "}")
     return cleaned.strip()
 
@@ -69,6 +77,7 @@ def _load_inline_svg(static_folder: str, filename: str, css_class: str = "") -> 
     svg_path = os.path.join(static_folder, filename)
     with open(svg_path, "r", encoding="utf-8") as svg_file:
         svg = svg_file.read().strip()
+    svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', "", 1)
     class_attr = f'class="{css_class}" ' if css_class else ""
     attrs = f'{class_attr}aria-hidden="true" focusable="false"'
     return Markup(svg.replace("<svg ", f"<svg {attrs} ", 1))
@@ -82,15 +91,32 @@ def _static_asset_hash(static_folder: str, filename: str) -> str:
         return hashlib.sha256(asset_file.read()).hexdigest()[:8]
 
 
-def _should_compress(response) -> bool:
-    """Return True if the response is eligible for gzip compression."""
-    return (
-        200 <= response.status_code < 300
-        and not response.direct_passthrough
-        and "Content-Encoding" not in response.headers
-        and response.mimetype in _COMPRESSIBLE_MIMETYPES
-        and "gzip" in request.headers.get("Accept-Encoding", "").lower()
-    )
+def _compact_html(body: bytes) -> bytes:
+    """Strip indentation and inter-tag newlines from rendered HTML."""
+    text = _HTML_INDENT_RE.sub("\n", body.decode("utf-8"))
+    return _HTML_INTERTAG_NL_RE.sub("><", text).strip().encode("utf-8")
+
+
+def _select_compression() -> str | None:
+    """Return the best supported compression ('br' or 'gzip'), or None."""
+    accept = request.headers.get("Accept-Encoding", "").lower()
+    accepted = {
+        part.split(";", 1)[0].strip()
+        for part in accept.split(",")
+        if not _ZERO_Q_RE.search(part)
+    }
+    if "br" in accepted:
+        return "br"
+    if "gzip" in accepted:
+        return "gzip"
+    return None
+
+
+def _compress_body(body: bytes, encoding: str) -> bytes:
+    """Compress response bytes using the negotiated encoding."""
+    if encoding == "br":
+        return brotli.compress(body, mode=brotli.MODE_TEXT, quality=10)
+    return gzip.compress(body, compresslevel=9)
 
 
 def _register_http_hooks(app: Flask) -> None:
@@ -149,14 +175,28 @@ def _register_http_hooks(app: Flask) -> None:
                 f"public, max-age={_STATIC_CACHE_MAX_AGE}, immutable"
             )
 
-        if _should_compress(response):
+        if (
+            200 <= response.status_code < 300
+            and response.status_code != 204
+            and not response.direct_passthrough
+            and "Content-Encoding" not in response.headers
+        ):
             body = response.get_data()
-            if len(body) >= _MIN_GZIP_BYTES:
-                compressed = gzip.compress(body, compresslevel=6)
-                response.set_data(compressed)
-                response.headers["Content-Encoding"] = "gzip"
-                response.headers["Content-Length"] = str(len(compressed))
-                response.vary.add("Accept-Encoding")
+            if response.mimetype == "text/html" and body:
+                body = _compact_html(body)
+                response.set_data(body)
+
+            if (
+                response.mimetype in _COMPRESSIBLE_MIMETYPES
+                and len(body) >= _MIN_COMPRESS_BYTES
+            ):
+                encoding = _select_compression()
+                if encoding:
+                    compressed = _compress_body(body, encoding)
+                    response.set_data(compressed)
+                    response.headers["Content-Encoding"] = encoding
+                    response.headers["Content-Length"] = str(len(compressed))
+                    response.vary.add("Accept-Encoding")
 
         return response
 

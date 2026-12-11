@@ -3,6 +3,7 @@
 import gzip
 import hashlib
 
+import brotli
 from flask.sessions import SecureCookieSessionInterface
 from itsdangerous import BadSignature
 import pytest
@@ -135,9 +136,21 @@ def test_security_headers_and_gzip_compression(test_app, client):
     assert "favicon.svg" not in decoded
     assert "favicon.ico" not in decoded
     assert '<svg class="image-icon" aria-hidden="true" focusable="false"' in decoded
+    assert 'xmlns="http://www.w3.org/2000/svg"' not in decoded
+    assert decoded.count("<style ") == 1
     assert ".auth-form" not in decoded
     assert ".admin-table" not in decoded
     assert "'unsafe-inline'" in response.headers["Content-Security-Policy"]
+
+    br_resp = client.get("/", headers={"Accept-Encoding": "gzip, br"})
+    assert br_resp.status_code == 200
+    assert br_resp.headers["Content-Encoding"] == "br"
+    assert "Accept-Encoding" in br_resp.headers["Vary"]
+    assert len(br_resp.data) < len(response.data)
+    assert "<main>" in brotli.decompress(br_resp.data).decode("utf-8")
+
+    q0_resp = client.get("/", headers={"Accept-Encoding": "br;q=0, gzip"})
+    assert q0_resp.headers["Content-Encoding"] == "gzip"
 
     test_app.config["SESSION_COOKIE_SECURE"] = True
     secure_resp = client.get("/")

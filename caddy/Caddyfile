@@ -11,6 +11,11 @@ subhan.work {
 		curves x25519mlkem768 x25519 secp384r1 secp256r1
 	}
 	encode zstd gzip
-	header >Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	header {
+		defer
+		-Server
+		-Via
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
 	reverse_proxy subweb:8000
 }
