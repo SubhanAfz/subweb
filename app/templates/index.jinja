@@ -1,8 +1,6 @@
 {% extends "base.jinja" %}
 
-{% block head %}
-    <style nonce="{{ csp_nonce }}">{{ inline_css('css/index.css') }}{% if loggedIn == true and role > -1 %}{{ inline_css('css/admin.css') }}{% endif %}</style>
-{% endblock %}
+{% block styles %}{{ inline_css('css/index.css') }}{% if loggedIn == true and role > -1 %}{{ inline_css('css/admin.css') }}{% endif %}{% endblock %}
 
 {% block content %}
     <h1>Hello world</h1>

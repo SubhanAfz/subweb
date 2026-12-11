@@ -24,7 +24,7 @@
 }
 
 .contact-list a:hover {
-    background-color: #242424;
+    background: #242424;
 }
 
 .project-list li {
@@ -36,8 +36,8 @@
 
 .project-card {
     display: block;
-    background-color: #181818;
-    color: #ffffff;
+    background: #181818;
+    color: #fff;
     overflow: hidden;
     overflow-wrap: break-word;
     border-radius: 0.5rem;
@@ -48,7 +48,7 @@
 }
 
 .project-card:hover {
-    background-color: #404040;
+    background: #404040;
 }
 
 .project-card:focus-visible {
