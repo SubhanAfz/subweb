@@ -27,6 +27,7 @@ def test_index_for_logged_in_user(client, user_factory):
     assert response.status_code == 200
     assert b"My private projects (1)" in response.data
     assert b"wakeButton" in response.data
+    assert b".admin-table" in response.data
 
 
 def test_signup_creates_user(client):
@@ -87,6 +88,7 @@ def test_login_get(client):
     response = client.get("/login")
     assert response.status_code == 200
     assert b"login" in response.data
+    assert b".auth-form" in response.data
 
 
 def test_logout_clears_session(client):
@@ -313,12 +315,11 @@ def test_disabled_auth_redirects_logout(test_app, client):
 
 
 def test_favicon_and_robots_routes(client):
-    """Favicon and robots.txt endpoints should respond with 200 and proper types."""
+    """Favicon returns 204 without an icon and robots.txt returns crawler rules."""
     favicon_resp = client.get("/favicon.ico")
-    assert favicon_resp.status_code == 200
-    assert favicon_resp.mimetype == "image/x-icon"
-    assert "immutable" in favicon_resp.headers["Cache-Control"]
-    favicon_resp.close()
+    assert favicon_resp.status_code == 204
+    assert favicon_resp.data == b""
+    assert favicon_resp.headers["Cache-Control"] == "public, max-age=86400"
 
     robots_resp = client.get("/robots.txt")
     assert robots_resp.status_code == 200

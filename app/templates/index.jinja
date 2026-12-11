@@ -1,7 +1,7 @@
 {% extends "base.jinja" %}
 
 {% block head %}
-    <style nonce="{{ csp_nonce }}">{{ inline_css('css/index.css') }}</style>
+    <style nonce="{{ csp_nonce }}">{{ inline_css('css/index.css') }}{% if loggedIn == true and role > -1 %}{{ inline_css('css/admin.css') }}{% endif %}</style>
 {% endblock %}
 
 {% block content %}
@@ -26,13 +26,13 @@
         <h2 id="contacts-heading">Contacts</h2>
         <ul class="contact-list">
             <li>
-                <a href="https://github.com/SubhanAfz" rel="noopener noreferrer">
-                    <img src="{{ static_url('images/github.svg') }}" alt="My GitHub profile" class="image-icon" width="80" height="80" decoding="async">
+                <a href="https://github.com/SubhanAfz" aria-label="My GitHub profile" rel="noopener noreferrer">
+                    {{ inline_svg('images/github.svg', 'image-icon') }}
                 </a>
             </li>
             <li>
-                <a href="mailto:subhan@subhan.work">
-                    <img src="{{ static_url('images/email.svg') }}" alt="Email me at subhan@subhan.work" class="image-icon" width="80" height="80" decoding="async">
+                <a href="mailto:subhan@subhan.work" aria-label="Email me at subhan@subhan.work">
+                    {{ inline_svg('images/email.svg', 'image-icon') }}
                 </a>
             </li>
         </ul>

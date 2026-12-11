@@ -1,7 +1,9 @@
 # pylint: disable=cyclic-import,R0401
 """Utility functions for project management in the application."""
 
+from functools import lru_cache
 import json
+import os
 from flask import current_app
 
 
@@ -23,6 +25,14 @@ def get_project_from_filename(filename, projects):
     return None
 
 
+@lru_cache(maxsize=8)
+def _read_projects_file(path: str, mtime_ns: int, size: int):
+    """Read and parse a projects JSON file, cached by path and file metadata."""
+    del mtime_ns, size
+    with open(path, "r", encoding="utf-8") as data:
+        return json.load(data)
+
+
 def load_projects():
     """
     Load projects from a JSON file specified in the Flask application configuration.
@@ -33,5 +43,7 @@ def load_projects():
         dict: The loaded JSON data as a Python dictionary.
     """
     config_file = current_app.config.get("PROJECTS_JSON_FILE")
-    with open(config_file, "r", encoding="utf-8") as data:
-        return json.load(data)
+    stat_result = os.stat(config_file)
+    return _read_projects_file(
+        config_file, stat_result.st_mtime_ns, stat_result.st_size
+    )

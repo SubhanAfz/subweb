@@ -131,6 +131,13 @@ def test_security_headers_and_gzip_compression(test_app, client):
     decoded = gzip.decompress(response.data).decode("utf-8")
     assert "<main>" in decoded
     assert '<meta name="description"' in decoded
+    assert '<link rel="icon" href="data:,">' in decoded
+    assert "favicon.svg" not in decoded
+    assert "favicon.ico" not in decoded
+    assert '<svg class="image-icon" aria-hidden="true" focusable="false"' in decoded
+    assert ".auth-form" not in decoded
+    assert ".admin-table" not in decoded
+    assert "'unsafe-inline'" in response.headers["Content-Security-Policy"]
 
     test_app.config["SESSION_COOKIE_SECURE"] = True
     secure_resp = client.get("/")
@@ -142,7 +149,7 @@ def test_security_headers_and_gzip_compression(test_app, client):
 
 def test_static_assets_use_immutable_cache_control(client):
     """Static assets should be served with long-lived immutable caching."""
-    response = client.get("/static/images/favicon.svg")
+    response = client.get("/static/images/github.svg")
 
     assert response.status_code == 200
     assert (

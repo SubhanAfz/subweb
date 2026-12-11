@@ -1,0 +1,47 @@
+.auth-form ul {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.auth-form li {
+    width: 100%;
+    max-width: 18rem;
+}
+
+.auth-form label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+    color: #d0d0d0;
+}
+
+input[type="text"],
+input[type="password"] {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    font-size: 1rem;
+    color: #ffffff;
+    background-color: #1e1e1e;
+    border: 1px solid #555555;
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+input[type="submit"] {
+    min-height: 44px;
+    min-width: 88px;
+    padding: 0.6rem 1.25rem;
+    font-size: 1rem;
+    color: #ffffff;
+    background-color: #2c2c2c;
+    border: 1px solid #777777;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+input[type="submit"]:hover {
+    background-color: #404040;
+}

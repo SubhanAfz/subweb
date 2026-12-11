@@ -84,12 +84,8 @@ def index():
 
 @main_bp.route("/favicon.ico")
 def favicon():
-    """Serve the site favicon to avoid browser 404 requests."""
-    return send_from_directory(
-        current_app.static_folder,
-        "favicon.ico",
-        mimetype="image/x-icon",
-    )
+    """Return 204 No Content so browsers do not log 404s without a favicon."""
+    return Response(status=204, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @main_bp.route("/robots.txt")

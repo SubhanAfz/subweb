@@ -51,6 +51,7 @@ def _minify_css(css_text: str) -> str:
     cleaned = re.sub(r"/\*.*?\*/", "", css_text, flags=re.DOTALL)
     cleaned = re.sub(r"\s+", " ", cleaned)
     cleaned = re.sub(r"\s*([{}:;,])\s*", r"\1", cleaned)
+    cleaned = cleaned.replace(";}", "}")
     return cleaned.strip()
 
 
@@ -60,6 +61,17 @@ def _load_inline_css(static_folder: str, filename: str) -> Markup:
     css_path = os.path.join(static_folder, filename)
     with open(css_path, "r", encoding="utf-8") as css_file:
         return Markup(_minify_css(css_file.read()))
+
+
+@lru_cache(maxsize=16)
+def _load_inline_svg(static_folder: str, filename: str, css_class: str = "") -> Markup:
+    """Read a static SVG asset for compact inline rendering."""
+    svg_path = os.path.join(static_folder, filename)
+    with open(svg_path, "r", encoding="utf-8") as svg_file:
+        svg = svg_file.read().strip()
+    class_attr = f'class="{css_class}" ' if css_class else ""
+    attrs = f'{class_attr}aria-hidden="true" focusable="false"'
+    return Markup(svg.replace("<svg ", f"<svg {attrs} ", 1))
 
 
 @lru_cache(maxsize=32)
@@ -93,6 +105,9 @@ def _register_http_hooks(app: Flask) -> None:
         def inline_css(filename: str) -> Markup:
             return _load_inline_css(app.static_folder, filename)
 
+        def inline_svg(filename: str, css_class: str = "") -> Markup:
+            return _load_inline_svg(app.static_folder, filename, css_class)
+
         def static_url(filename: str) -> str:
             version = _static_asset_hash(app.static_folder, filename)
             return url_for("static", filename=filename, v=version)
@@ -100,6 +115,7 @@ def _register_http_hooks(app: Flask) -> None:
         return {
             "csp_nonce": getattr(g, "csp_nonce", ""),
             "inline_css": inline_css,
+            "inline_svg": inline_svg,
             "static_url": static_url,
         }
 
@@ -108,7 +124,7 @@ def _register_http_hooks(app: Flask) -> None:
         nonce = getattr(g, "csp_nonce", "")
         csp = (
             "default-src 'self'; "
-            f"script-src 'nonce-{nonce}' 'strict-dynamic' https: 'self'; "
+            f"script-src 'nonce-{nonce}' 'strict-dynamic' 'unsafe-inline' https: 'self'; "
             f"style-src 'nonce-{nonce}' 'self'; "
             "img-src 'self' data:; "
             "connect-src 'self' https://analytics.subhan.work; "
@@ -128,7 +144,7 @@ def _register_http_hooks(app: Flask) -> None:
                 "max-age=31536000; includeSubDomains",
             )
 
-        if request.path.startswith("/static/") or request.path == "/favicon.ico":
+        if request.path.startswith("/static/"):
             response.headers["Cache-Control"] = (
                 f"public, max-age={_STATIC_CACHE_MAX_AGE}, immutable"
             )
@@ -177,6 +193,8 @@ def create_app(test_config=None):
     app.jinja_env.autoescape = select_autoescape(
         enabled_extensions=("html", "htm", "xml", "jinja"), default=True
     )
+    app.jinja_env.trim_blocks = True
+    app.jinja_env.lstrip_blocks = True
 
     db.init_app(app)
 
