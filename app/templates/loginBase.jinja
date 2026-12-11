@@ -1,5 +1,9 @@
 {% extends "base.jinja" %}
 
+{% block head %}
+    <style nonce="{{ csp_nonce }}">{{ inline_css('css/auth.css') }}</style>
+{% endblock %}
+
 {% block content %}
     <h1>{% block title %}{% endblock %}</h1>
 

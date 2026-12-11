@@ -30,14 +30,12 @@
 .project-list li {
     width: 12em;
     display: flex;
-}
-
-.project-card-link {
-    display: flex;
-    width: 100%;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 10em;
 }
 
 .project-card {
+    display: block;
     background-color: #181818;
     color: #ffffff;
     overflow: hidden;
@@ -53,6 +51,10 @@
     background-color: #404040;
 }
 
+.project-card:focus-visible {
+    outline-offset: -2px;
+}
+
 .project-card h3 {
     margin: 0.25rem 0 0.5rem;
     font-size: 1.05rem;
@@ -62,28 +64,4 @@
     margin: 0;
     font-size: 0.9rem;
     color: #e0e0e0;
-}
-
-.admin-table {
-    margin: 1rem auto;
-    border-collapse: collapse;
-    max-width: 100%;
-}
-
-.admin-table th,
-.admin-table td {
-    border: 1px solid #333333;
-    padding: 0.5rem 0.75rem;
-}
-
-.admin-form {
-    display: inline-flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    margin: 0.75rem 0;
-}
-
-.admin-form input[type="number"] {
-    width: 8rem;
 }

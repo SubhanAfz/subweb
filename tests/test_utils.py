@@ -26,5 +26,15 @@ def test_load_projects_reads_configured_file(test_app, tmp_path, monkeypatch):
 
     with test_app.app_context():
         data = load_projects()
+        cached = load_projects()
 
     assert data == {"sample": {"download_link": "/d"}}
+    assert cached is data
+
+    override_file.write_text(
+        json.dumps({"updated": {"download_link": "/d2"}}), encoding="utf-8"
+    )
+    with test_app.app_context():
+        reloaded = load_projects()
+
+    assert reloaded == {"updated": {"download_link": "/d2"}}
